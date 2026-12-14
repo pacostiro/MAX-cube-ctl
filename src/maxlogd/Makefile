@@ -1,6 +1,6 @@
-CC ?= cc
-CFLAGS ?= -O2 -Wall -Wextra
-maxlogd: maxlogd.c
-	$(CC) $(CFLAGS) -o $@ $< -lsqlite3 -lcrypto
+.PHONY: all maxlogd clean
+all: maxlogd
+maxlogd:
+	$(MAKE) -C ../.. maxlogd
 clean:
-	rm -f maxlogd
+	$(RM) ../../maxlogd maxlogd
