@@ -1,0 +1,15 @@
+[Unit]
+Description=MAX Cube valve history
+After=network-online.target
+Wants=network-online.target
+[Service]
+DynamicUser=yes
+StateDirectory=maxlogd
+EnvironmentFile=/etc/maxlogd.conf
+ExecStart=/usr/local/bin/maxlogd ${CUBE_HOST} /var/lib/maxlogd/history.db ${INTERVAL}
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+[Install]
+WantedBy=multi-user.target
