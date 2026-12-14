@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+db=${MAXLOG_DB:-/var/lib/maxlogd/history.db}
+period=24h
+device=
+format=png
+output=
+while [ "$#" -gt 0 ]; do
+ case "$1" in
+ --period) period=$2;; --device) device=$2;; --format) format=$2;; --output) output=$2;; *) echo "Unknown option: $1" >&2; exit 2;; esac
+ shift 2
+done
+case "$period" in *h) unit=3600;; *d) unit=86400;; *) exit 2;; esac
+num=${period%?}
+case "$num" in ''|*[!0-9]*) exit 2;; esac
+case "$device" in *[!0-9a-f]*) exit 2;; esac
+case "$format" in png) terminal='pngcairo size 1400,800';; pdf) terminal='pdfcairo size 12in,7in';; svg) terminal='svg size 1400,800';; *) exit 2;; esac
+output=${output:-valves.$format}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+cutoff=$(($(date +%s)-num*unit))
+filter="ts >= $cutoff"
+[ -z "$device" ] || filter="$filter AND device='$device'"
+devices=$(sqlite3 -readonly "$db" "SELECT DISTINCT device FROM samples WHERE $filter ORDER BY device;")
+[ -n "$devices" ] || { echo "No samples" >&2; exit 1; }
+plots=
+for d in $devices; do
+ case "$d" in *[!0-9a-f]*) exit 2;; esac
+ sqlite3 -readonly -separator ' ' "$db" "SELECT ts,valve FROM samples WHERE $filter AND device='$d' ORDER BY ts;" > "$tmp/$d"
+ plots="${plots:+$plots, }'$tmp/$d' using 1:2 with steps title '$d'"
+done
+gnuplot > "$output" <<EOF
+set terminal $terminal
+set xdata time
+set timefmt "%s"
+set format x "%d/%m %H:%M"
+set ylabel "Valve opening (%)"
+set yrange [0:100]
+set grid
+set key outside
+plot $plots
+EOF
