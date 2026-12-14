@@ -20,9 +20,9 @@ MAIN = maxctl
 # deleting dependencies appended to the file from 'make depend'
 #
 
-.PHONY: depend clean
+.PHONY: all parser depend clean
 
-all: parser $(MAIN)
+all: $(MAIN) maxlogd
 	@echo  Build OK!
 
 $(MAIN): $(OBJS) 
@@ -31,11 +31,16 @@ $(MAIN): $(OBJS)
 .c.o:
 	$(CC) $(CFLAGS) $(INCLUDES) -c $<  -o $@
 
-parser:
+parser: $(PARSER)
+
+$(PARSER): $(PARSEY)
 	yacc -p max -o $(PARSER) $(PARSEY)
 
+maxlogd: src/maxlogd/maxlogd.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lsqlite3 -lcrypto
+
 clean:
-	$(RM) *.o *~ $(MAIN)
+	$(RM) $(OBJS) *.o *~ $(MAIN) maxlogd src/maxlogd/maxlogd
 
 depend: $(SRCS)
 	makedepend $(INCLUDES) $^
